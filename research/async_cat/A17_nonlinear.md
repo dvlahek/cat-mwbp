@@ -1,0 +1,21 @@
+# A17: Nonlinear partial feasibility and critical-mode alignment
+
+Consider h=tanh(W h+P theta+u) with W=(1-epsilon)S, 0<epsilon<1, S symmetric nonnegative doubly stochastic and connected, and P=1/sqrt(n). Let a(h)=atanh(h)-W h-u. Exact elimination theta=P^T a(h) yields residual c=(I-PP^T)a(h) with 1^T c=0. This preserves the feasible model set; it does not enforce full feasibility at intermediate iterates. For a general full-column-rank P use the pseudoinverse. Variable elimination is established, not itself a novelty claim.
+
+## Nonlinear bound
+
+Let h_eq be the unique equilibrium at reconstructed theta (contraction in infinity norm). For e=h-h_eq, the componentwise secant identity gives c=(I-W+D)e, D diagonal nonnegative. Write e=m 1+v, 1^T v=0. With mu the second smallest eigenvalue of I-W, mu||v||^2<=e^T c=v^T c<=||v||||c||. Also 1^T c=sum_i (epsilon+D_ii)(m+v_i)=0, hence |m|<=max_i |v_i|<=sqrt((n-1)/n)||v|| (use zero sum and Cauchy-Schwarz). Therefore ||e||<=sqrt(n)||c||/mu. The bound is uniform in epsilon for fixed n and a uniformly positive transverse gap mu. The usual strong monotonicity bound ||e||<=||c||/epsilon also applies. No dimension-independent or arbitrary graph claim.
+
+## Alignment counterexample
+
+For n=12 let w=1/sqrt(n), v a balanced sign vector normalized to unit norm, S=ww^T. Compare P=w, u=epsilon^(3/2)v against P=(w+v)/sqrt(2), u=epsilon^(3/2)(w-v)/sqrt(2). At h=0, theta=0, both have P^T c=0 and identical residual norm, but the misaligned case has critical forcing. As epsilon->0 the critical equilibrium component is of order sqrt(epsilon): divide the equilibrium equation projected onto w by epsilon^(3/2), using atanh(h)=h+h^3/3+O(h^5) and the transverse gap. The leading scaled critical component z solves z+z^3/(3n)=1/sqrt(2). Thus its amplification is Theta(1/epsilon). The numerical scaled ratio tends to approximately .69767. The aligned case has amplification approximately 1. Mere nonzero overlap (coverage) is not sufficient for a uniform residual-to-output guarantee.
+
+## Pilot
+
+Run python research/async_cat/a17_nonlinear.py --out a17_results.json (NumPy, SciPy). 48 matched cases, 96 trajectories: 12 nodes, ring and ring mixed with dense averaging, four epsilon values .1,.01,.001,1e-5, seeds 170--172, representable/mixed targets. Drive and target scale with sqrt(epsilon) to retain near-criticality. Only one shared bias parameter is trained, for one input/target per case. Compare A15 joint augmented primal-dual (penalty 1) against exact elimination after each state update, both dt=.2, 600 iterations. Both use two graph products and one scalar reduction per step (plus initial product); count excludes diagnostic Newton solves, initial setup, broadcast and hardware timing. Neither solver receives the offline oracle. Damped dense Newton reconstructs deployed equilibrium at every recorded parameter; scalar bounded minimization provides a numerical reference loss, not a certified global minimum. Settlement uses last recorded violation of normalized excess loss 1e-4. No guarantee beyond horizon.
+
+All 96 trajectories settle; medians joint 42,42,41.5,41.5 vs eliminated 21,21,21,21. Median peak deployment discrepancy normalized by target norm: joint .361873,.370026,.370615,.370683 vs eliminated .217245,.261743,.275053,.276605. Both have essentially identical final excess. 1920 off-trajectory checks and 12 alignment controls. Max mu*error/residual .7917197 off-trajectory and 1.0007426 on projected trajectories, below sqrt(12). Floating-point checks, not interval arithmetic. Ratios near numerical residual floor excluded on trajectories. No evidence of divergence in ordinary joint pilot; the separate alignment counterexample establishes the distinction.
+
+## Decision
+
+Promising special-case theorem, not a general nonlinear learning convergence theorem or evidence of Nature Communications readiness. Related projection methods already exist (https://pubmed.ncbi.nlm.nih.gov/18842472/). Next gate: fixed function class, multiple shared training examples and multiple parameters; compare calibrated joint and reduced-space implicit training with charged work; test misalignment and transverse gap scaling. Do not conflate exact elimination of selected residual components with exact full equilibrium or claim novelty without targeted literature review.
