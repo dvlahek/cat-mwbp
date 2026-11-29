@@ -1,0 +1,27 @@
+# A20: Task-dependent criticality
+
+For symmetric positive definite residual Jacobian J, unit coarse vector w and transverse projector Pi=I-ww^T, let a=w^T Jw, b=Pi Jw, C=Pi J Pi restricted to the transverse space. Write Cinv for its inverse extended by zero on w. Then delta=a-b^T Cinv b>0 and u=w-Cinv b. Direct block inversion yields J^-1=Cinv+uu^T/delta. This is a standard block inverse identity, not a novelty claim.
+
+For an implicit equilibrium c(h,theta)=0, P=-partial_theta c, and fixed linear readout R, B=R J^-1 P is the output sensitivity. B=R Cinv P+(Ru)(u^T P)/delta. If the regular term stays uniformly bounded, boundedness of ||B||_2 is equivalent to boundedness of ||Ru|| ||P^T u||/delta (triangle and reverse triangle inequalities). Divergence to infinity is likewise equivalent. This is a one-pole result: multiple poles can interact and cancel. It does not imply a uniform lower singular-value bound, good conditioning, global learning convergence or stable arbitrary optimizers.
+
+If delta=Theta(epsilon), ||P^T u||=Theta(epsilon^p), ||Ru||=Theta(epsilon^q), the pole norm is Theta(epsilon^(p+q-1)); divergence iff p+q<1 under bounded regular term. If a nonvanishing regular channel persists (as in this pilot), ||B||=Theta(epsilon^(-max(0,1-p-q))). Least-squares loss L=||Rh-y||^2/2 has gradient B^T(Rh-y), and at exact fit Hessian B^T B. Its largest eigenvalue equals ||B||^2, so the curvature exponent doubles. For full-column-rank B, the strict linearized gradient-descent stability condition at fit is 0<eta<2/||B||^2. This concerns local explicit gradient descent in fixed coordinates; not a bound for adaptive or preconditioned methods or general nonzero-residual stationary points.
+
+For the same input and two targets y_+=Rh0+r, y_-=Rh0-r, the averaged least-squares loss equals ||Rh-Rh0||^2/2+||r||^2/2 exactly. At theta0 its gradient is zero and its exact Hessian is B^T B, regardless of the size of the individual gradients. Thus cancellation in batch gradient cannot certify absence of divergent curvature. For different examples the Gauss-Newton Hessian is a sum of PSD terms, hence no inter-example cancellation of the positive curvature contributions; exact Hessian at nonzero residual generally contains additional terms.
+
+## A19 gradient certificate verification
+
+For symmetric tanh J with transverse lower bound mu, residual r=g-J lambda_hat, r0=w^T r, rp=Pi r, adjoint error e satisfies ||Pi e||<=Ez=||rp-b*r0/a||/mu. For parameter gradient map G,
+||G e|| <= ||Gw|| |r0|/a + ||(G-(Gw)b^T/a)Pi||_2 Ez.
+Compare with the conventional bound ||G||_2 ||r||/epsilon. Both are absolute bounds at a frozen exact equilibrium; they do not bound error from an inaccurate forward state. The norm of the effective gradient operator is evaluated densely here; a scalable upper bound would require separate development. Exact arithmetic theorem, floating-point numerical checks only.
+
+## Reproduce
+
+python research/async_cat/a20_task_criticality.py --out a20_results.json
+
+NumPy only. 24 states, ring and ring mixed with averaging, seeds 200,201, epsilon=1e-1 to 1e-7, equilibrium states O(sqrt(epsilon)), two input parameter directions and two readout directions. P,R are deliberately constructed per epsilon using the exact pole residue u (oracle); this is a controlled family, not a practical architecture or a learned alignment. Six exponents for each direction (0,.25,.5,.75,1,1.5) produce 1008 sensitivity cases. One regular shared channel persists. Check 36 exponent fits using mixed topology seed 200, last four gaps. Max absolute fitted-exponent discrepancy .0133647460; max normalized block inverse sensitivity identity error 2.2815098973e-9. Six central finite differences of actual nonlinear equilibrium sensitivity and exact-fit loss curvature at gaps .1,.01,.001 verify with max relative discrepancy 3.6252017754e-8. The finite-difference loss calculation includes the half factor in squared loss.
+
+2016 absolute gradient-bound checks use random manufactured adjoint errors (two per sensitivity case), one general, one adjusted to have zero critical residual in exact arithmetic. All satisfy the bound within floating-point tolerance. At gap 1e-7, median conventional/goal bound ratios 2.819e6 and 2.825e6, respectively. These are comparisons of bound tightness on constructed errors, NOT iteration counts or training speed. 28 cancellation controls, one per topology/seed/gap. Mixed seed 200 curvature grows from 112.465 at gap .1 to 9.015961083e13 at gap 1e-7 while averaged gradient remains zero by construction.
+
+## Literature and decision
+
+DEQ implicit differentiation and Jacobian regularization: https://arxiv.org/abs/1909.01377 and https://proceedings.mlr.press/v139/bai21b.html. Closely related task-aligned critical adjoint response and selective regularization: https://arxiv.org/abs/2608.23725. The block inverse and Gauss-Newton identities are established mathematics. The combined forward/backward criticality interpretation is not established as novel. No Nature Communications readiness. Next gate: use fixed trainable architecture, naturally varying gaps and multiple data examples, measure joint input/readout alignment and curvature prospectively; compare predicted criticality against raw spectral gap and gradient norm, including nonnormal and multiple-critical-mode failure controls. Only if that yields informative out-of-sample predictions should we pursue a practical gradient-tolerance or optimizer strategy. No further large synthetic solver tuning on this evidence alone.
